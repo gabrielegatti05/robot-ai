@@ -10,24 +10,17 @@ robottino = ArduinoAlvik()
 
 
 def connect_to_wifi(ssid, password):
-    # STA_IF collega Alvik a una rete esistente: il robot non crea un hotspot.
     wlan = network.WLAN(network.STA_IF)
     wlan.active(True)
-    # Avvia l'associazione Wi-Fi; il completamento viene verificato dal ciclo sotto.
     wlan.connect(ssid, password)
     started = time.ticks_ms()
     print('Connessione a Wi-Fi...')
-    # Il server parte solo dopo il collegamento e l'assegnazione di un IP.
-    # ticks_diff gestisce anche il ritorno a zero del contatore di MicroPython.
+
     while not wlan.isconnected():
-        # I 15 secondi evitano un'attesa infinita con rete assente o credenziali errate.
         if time.ticks_diff(time.ticks_ms(), started) >= 15000:
             raise OSError('Timeout connessione Wi-Fi')
-        # La pausa evita un'attesa che occupi continuamente la CPU.
         time.sleep(0.1)
     print('IP Alvik:', wlan.ifconfig()[0])
-    # Timeout o errori risalgono a main(): non esiste un ciclo di riconnessione
-    # esplicito in questo programma. La gestione automatica dipende dal firmware Wi-Fi.
     return wlan
 
 
@@ -98,49 +91,30 @@ def serve_client(client):
 
 
 def main():
-    # L'hardware viene inizializzato prima della rete; restano i due secondi
-    # di attesa già presenti nel programma originale.
-    robottino.begin()
+    robottino.begin() #Inizializzazione hardware 
     time.sleep(2)
-    # La connessione Wi-Fi viene richiesta una sola volta, all'avvio di main().
-    # Se fallisce, l'eccezione termina l'avvio prima dell'apertura del server.
+
     wlan = connect_to_wifi(se.SSID, se.PASSWORD)
-    # 0.0.0.0 significa ascolto su tutte le interfacce locali, NON l'IP del PC.
-    # Il PC contatta l'IP stampato dal robot, sulla porta HTTP 80.
-    # getaddrinfo restituisce l'indirizzo nel formato richiesto da bind().
     addr = socket.getaddrinfo('0.0.0.0', 80)[0][-1]
-    # Il socket predefinito è TCP: HTTP viaggia sopra questa connessione.
     server = socket.socket()
+
     try:
-        # SO_REUSEADDR facilita il riuso della porta dopo il riavvio del server.
         server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         server.bind(addr)
-        # bind riserva l'indirizzo locale; listen abilita l'accettazione dei client.
-        # 1 è la coda richiesta per connessioni in attesa, non il totale dei client
-        # che il server potrà servire nel tempo.
+
         server.listen(1)
         print('Server HTTP in ascolto sulla porta 80...')
         while True:
-            # accept è bloccante: qui il robot attende che il PC/browser si colleghi.
-            # Restituisce un socket per quel client e il suo indirizzo remoto.
-            # Il server è sequenziale: termina un client prima di accettare il prossimo.
+
             client, address = server.accept()
             try:
-                # Riceve la richiesta e invia la risposta; nessun comando motori.
                 serve_client(client)
             except (OSError, ValueError) as error:
-                # Un client lento o scollegato non termina l'intero server.
-                # Errori durante la lettura possono chiudere il client senza risposta HTTP.
                 print('Richiesta interrotta:', error)
             finally:
-                # La connessione viene rilasciata anche se lettura/invio falliscono.
                 client.close()
     finally:
-        # La porta viene rilasciata quando il ciclo termina o si interrompe.
         server.close()
 
-
-# Eseguire questo file avvia main(); importarlo definisce funzioni e oggetto
-# Alvik, ma non avvia la connessione Wi-Fi né il server.
 if __name__ == '__main__':
     main()
