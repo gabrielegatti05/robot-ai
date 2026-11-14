@@ -1,15 +1,20 @@
 import httpx
+import os
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from dotenv import load_dotenv
 
-ROBOT_URL = "http://192.168.1.50"
+load_dotenv() 
 
 app = FastAPI()
+
+ROBOT_URL=os.getenv('ROBOT_URL')
 
 @app.post("/api/forward")
 async def forward():
     return {"ok": True, "message": "Comando non ancora implementato"}
+
 @app.post("/api/stop")
 async def stop():
     return {"ok": True, "message": "Comando non ancora implementato"}
