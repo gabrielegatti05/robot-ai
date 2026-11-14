@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Pannello locale di controllo manuale Alvik">
+  <title>Alvik Control</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238ce9ce'/%3E%3Cpath d='M18 24h28v23H18zm14-9v9' fill='none' stroke='%2310251f' stroke-width='4'/%3E%3Ccircle cx='26' cy='34' r='3' fill='%2310251f'/%3E%3Ccircle cx='38' cy='34' r='3' fill='%2310251f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none"><path d="M12 17h24v22H12zM24 9v8M6 24v8m36-8v8"/><circle cx="19" cy="26" r="2"/><circle cx="29" cy="26" r="2"/><path d="M19 33h10"/></svg>
+        </div>
+        <div><p class="eyebrow">ROBOT-AI / CONTROL PANEL</p><h1>Alvik Control</h1></div>
+      </div>
+      <span id="backend-badge" class="badge" data-tone="neutral"><span class="dot" aria-hidden="true"></span><span id="backend-label">Backend in attesa</span></span>
+    </header>
+
+    <div class="intro"><p>Controllo manuale, un comando alla volta.</p><span class="mode">CONTROLLO MANUALE</span></div>
+
+    <!-- Le etichette di stato vengono aggiornate dai dati di GET /api/status. -->
+    <section class="panel status-panel" aria-labelledby="status-heading">
+      <div class="section-top"><h2 id="status-heading">Stato del robot</h2><span id="robot-badge" class="badge" data-tone="neutral">Collegamento non verificato</span></div>
+      <div class="status-content">
+        <div class="status-symbol" aria-hidden="true"><span id="status-light" data-tone="neutral"></span></div>
+        <div class="status-copy" aria-live="polite" aria-atomic="true"><p id="robot-state" class="state">Stato sconosciuto</p><p id="robot-message" class="muted">In attesa del primo aggiornamento.</p></div>
+      </div>
+      <p id="feedback-age" class="footnote">Nessun feedback ricevuto</p>
+    </section>
+
+    <!-- I pulsanti inviano richieste indipendenti; STOP non attende la risposta ad Avanti. -->
+    <section class="panel" aria-labelledby="commands-heading">
+      <div class="section-top"><h2 id="commands-heading">Comandi manuali</h2><span class="small-label">01 / CONTROLLO</span></div>
+      <div class="commands">
+        <button id="forward-button" class="command forward" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 7-7 7 7M12 5v15"/></svg><span>Avanti</span>
+        </button>
+        <button id="stop-button" class="command stop" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg><span>STOP</span>
+        </button>
+      </div>
+      <p id="forward-hint" class="hint">Avanti si abilita quando Alvik risulta collegato e fermo.</p>
+      <div class="command-feedback" aria-live="polite" aria-atomic="true">
+        <div class="last-command"><span class="muted">Ultimo comando</span><strong id="last-command">Nessuno</strong></div>
+        <p id="command-result">Nessun comando inviato.</p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="events-heading">
+      <div class="section-top"><h2 id="events-heading">Registro eventi</h2><span class="small-label">ULTIMI 12</span></div>
+      <p id="events-empty" class="muted">Gli eventi di questa sessione appariranno qui.</p>
+      <ol id="event-list" class="event-list" aria-label="Eventi della sessione"></ol>
+    </section>
+    <footer><span class="footer-dot" aria-hidden="true"></span><span>Controllo locale · Nessuna AI attiva</span><span class="footer-note">La conferma di ricezione non indica l'esecuzione del comando.</span></footer>
+    <noscript><p class="panel">JavaScript non è attivo: comandi e aggiornamenti non sono disponibili.</p></noscript>
+  </main>
+</body>
+</html>
