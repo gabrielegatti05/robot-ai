@@ -1,21 +1,11 @@
-"""Server HTTP minimo su Alvik, indipendente dal backend del PC.
-
-Avvio: inizializzazione Alvik -> collegamento Wi-Fi -> apertura porta 80.
-Poi il robot attende richieste: è il PC (o il browser) a iniziare ogni
-connessione TCP. Questo file non cerca il backend e non gli invia dati
-spontaneamente; risponde solo quando viene contattato.
-"""
-
-# In MicroPython secrets.py è il file locale con SSID e PASSWORD della rete.
-import secrets as se
 import time
 import network
 import socket
 import json
+import secrets as se
 
 from arduino_alvik import ArduinoAlvik
 
-# Crea l'oggetto della libreria; l'inizializzazione hardware avviene in main().
 robottino = ArduinoAlvik()
 
 
