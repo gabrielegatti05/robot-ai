@@ -38,8 +38,21 @@ def handle_request(method, path):
     stato dei motori o connessione del backend. Gli altri percorsi restituiscono
     404; Avanti, STOP e telemetria non sono implementati.
     """
-    if method == 'GET' and path in ('/', '/status'):
-        return 200, {'ok': True, 'message': 'Server Alvik attivo'}
+    if method == 'GET': 
+        if path in ('/', '/status'):
+            return 200, {'ok': True, 'message': 'Server Alvik attivo'}
+        
+        return 404, {'ok': False, 'message': 'Richiesta GET non implementata'}
+    
+    elif method == 'POST': 
+        if path in ('/', '/forward'):
+            return 200, {'ok': True, 'message': 'Alvik va avanti'}
+        
+        elif path in ('/', '/stop'):
+            return 200, {'ok': True, 'message': 'Alvik si ferma'}
+
+        return 404, {'ok': False, 'message': 'Richiesta POST non implementata'}
+    
     return 404, {'ok': False, 'message': 'Percorso non implementato'}
 
 
