@@ -1,6 +1,7 @@
 import secrets as se
 import time
 import network
+import socket
 
 from arduino_alvik import ArduinoAlvik
 
@@ -22,3 +23,11 @@ def connect_to_wifi(ssid, password):
     print("Connesso a Wi-Fi!")
     print("Configurazione di rete:", wlan.ifconfig())
     return wlan.ifconfig()[0]
+
+addr = socket.getaddrinfo('0.0.0.0', 80)[0][-1]
+s = socket.socket()
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.bind(addr)
+s.listen(1)
+
+print("Server in ascolto sulla porta 80...") 
