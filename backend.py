@@ -17,8 +17,22 @@ async def forward():
 
 @app.post("/api/stop")
 async def stop():
-    return {"ok": True, "message": "Comando non ancora implementato"}
+    try:
+        async with httpx.AsyncClient() as client:
+            # 1. Prima invii la richiesta al robot e aspetti la risposta
+            risposta = await client.post(f"{ROBOT_URL}/stop", timeout=5.0)
+            risposta.raise_for_status() # Genera errore se il robot risponde 4xx o 5xx
 
+        # 2. Poi restituisci la risposta al client che ha chiamato /api/stop
+        return {
+            "ok": True, 
+            "robot_response": risposta.json()
+        }
+
+    except httpx.RequestError as exc:
+        # Gestisce il caso in cui il robot sia spento o irraggiungibile
+        raise httpx.HTTPException(status_code=503, detail=f"Robot non raggiungibile: {exc}")
+    
 @app.get("/api/status")
 async def status():
     try:

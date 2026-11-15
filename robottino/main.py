@@ -25,12 +25,6 @@ def connect_to_wifi(ssid, password):
 
 
 def handle_request(method, path):
-    """Associa metodo e percorso HTTP alla risposta applicativa.
-
-    GET / e GET /status verificano solo che il server risponda: ok non indica
-    stato dei motori o connessione del backend. Gli altri percorsi restituiscono
-    404; Avanti, STOP e telemetria non sono implementati.
-    """
     if method == 'GET': 
         if path in ('/', '/status'):
             return 200, {'ok': True, 'message': 'Server Alvik attivo'}
@@ -40,9 +34,11 @@ def handle_request(method, path):
     elif method == 'POST': 
         if path in ('/', '/forward'):
             return 200, {'ok': True, 'message': 'Alvik va avanti'}
+            robottino.set_wheels_speed(20, 20)
         
         elif path in ('/', '/stop'):
             return 200, {'ok': True, 'message': 'Alvik si ferma'}
+            robottino.brake()
 
         return 404, {'ok': False, 'message': 'Richiesta POST non implementata'}
     
@@ -50,27 +46,18 @@ def handle_request(method, path):
 
 
 def serve_client(client):
-    # client è il socket dedicato alla singola connessione accettata.
-    # Il timeout limita l'attesa di ciascuna operazione di rete a un secondo.
     client.settimeout(1)
     request = b''
     started = time.ticks_ms()
-    # TCP consegna byte, non richieste intere: gli header possono arrivare
-    # in più frammenti. In HTTP una riga vuota (CRLF CRLF) termina gli header.
-    # Questo server legge solo gli header, non interpreta un eventuale corpo.
+
     while b'\r\n\r\n' not in request:
-        # Il limite di 2 KiB contiene l'uso di RAM. Il controllo dei due secondi
-        # avviene tra le recv: una recv già iniziata può aggiungere fino a un secondo.
         if len(request) >= 2048 or time.ticks_diff(time.ticks_ms(), started) >= 2000:
             raise ValueError('Richiesta troppo grande o scaduta')
-        # Ogni lettura prende al massimo 512 byte, senza superare il limite totale.
         chunk = client.recv(min(512, 2048 - len(request)))
-        # Una lettura vuota indica che l'altro dispositivo ha chiuso la connessione.
         if not chunk:
             raise ValueError('Richiesta incompleta')
         request += chunk
     try:
-        # Esempio prima riga: GET /status HTTP/1.1. Il percorso seleziona la risposta.
         method, path, version = request.split(b'\r\n', 1)[0].decode().split()
         if version not in ('HTTP/1.0', 'HTTP/1.1'):
             raise ValueError('Versione HTTP non valida')
@@ -78,12 +65,8 @@ def serve_client(client):
         code, data = handle_request(method, path)
     except (ValueError, UnicodeError):
         code, data = 400, {'ok': False, 'message': 'Richiesta non valida'}
-    # Il dizionario diventa JSON e poi byte. Content-Length deve contare i byte,
-    # non i caratteri: alcuni caratteri accentati occupano più byte in UTF-8.
     body = json.dumps(data).encode()
     reason = {200: 'OK', 400: 'Bad Request', 404: 'Not Found'}[code]
-    # Gli header descrivono esito, formato e lunghezza del corpo. Connection: close
-    # indica una sola richiesta per connessione, chiusa dal finally in main().
     header = ('HTTP/1.1 %d %s\r\nContent-Type: application/json\r\n'
               'Content-Length: %d\r\nConnection: close\r\n\r\n'
               % (code, reason, len(body))).encode()
