@@ -22,6 +22,10 @@ async def stop():
             # 1. Prima invii la richiesta al robot e aspetti la risposta
             risposta = await client.post(f"{ROBOT_URL}/stop", timeout=5.0)
             risposta.raise_for_status() # Genera errore se il robot risponde 4xx o 5xx
+            dati = risposta.json()
+
+        if dati.get("ok") is not True:
+            raise ValueError("Risposta del robot non valida")
 
         # 2. Poi restituisci la risposta al client che ha chiamato /api/stop
         return {
@@ -29,7 +33,7 @@ async def stop():
             "message": risposta.json()
         }
 
-    except httpx.RequestError as exc:
+    except (httpx.RequestError, ValueError) as exc:
         # Gestisce il caso in cui il robot sia spento o irraggiungibile
         raise httpx.HTTPException(status_code=503, detail=f"Robot non raggiungibile: {exc}")
     
