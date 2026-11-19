@@ -33,12 +33,12 @@ def handle_request(method, path):
     
     elif method == 'POST': 
         if path in ('/', '/forward'):
-            return 200, {'ok': True, 'message': 'Alvik va avanti'}
             robottino.set_wheels_speed(20, 20)
+            return 200, {'ok': True, 'message': 'Alvik va avanti'}
         
         elif path in ('/', '/stop'):
-            return 200, {'ok': True, 'message': 'Alvik si ferma'}
             robottino.brake()
+            return 200, {'ok': True, 'message': 'Alvik si ferma'}
 
         return 404, {'ok': False, 'message': 'Richiesta POST non implementata'}
     

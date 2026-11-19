@@ -26,7 +26,7 @@ async def stop():
         # 2. Poi restituisci la risposta al client che ha chiamato /api/stop
         return {
             "ok": True, 
-            "robot_response": risposta.json()
+            "message": risposta.json()
         }
 
     except httpx.RequestError as exc:
