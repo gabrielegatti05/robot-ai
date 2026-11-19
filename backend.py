@@ -30,7 +30,7 @@ async def stop():
         # 2. Poi restituisci la risposta al client che ha chiamato /api/stop
         return {
             "ok": True, 
-            "message": "Alvik si ferma!"
+            "message": dati["message"]
         }
 
     except (httpx.RequestError, ValueError) as exc:
