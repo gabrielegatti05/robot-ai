@@ -71,8 +71,8 @@ async def status():
 
         return {
             "connected": True,
-            "state": "stopped",
-            "message": "Alvik raggiungibile, stato motori non disponibile",
+            "state": dati["state"],
+            "message": dati["message"],
         }
 
     except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:

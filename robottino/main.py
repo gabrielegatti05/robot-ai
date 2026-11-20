@@ -7,6 +7,7 @@ import secrets as se
 from arduino_alvik import ArduinoAlvik
 
 robottino = ArduinoAlvik()
+robot_state = "unknown"
 
 
 def connect_to_wifi(ssid, password):
@@ -25,19 +26,29 @@ def connect_to_wifi(ssid, password):
 
 
 def handle_request(method, path):
+    global robot_state
     if method == 'GET': 
         if path in ('/', '/status'):
-            return 200, {'ok': True, 'message': 'Server Alvik attivo'}
+            if robot_state == "stopped":
+                message = "Alvik è fermo"
+            elif robot_state == "moving": 
+                message = "Alvik si sta muovendo"
+            else: 
+                message = "Server Alvik attivo, ma stato sconosciuto"
+
+            return 200, {'ok': True, 'state': robot_state, 'message': message}
         
         return 404, {'ok': False, 'message': 'Richiesta GET non implementata'}
     
     elif method == 'POST': 
         if path in ('/', '/forward'):
             robottino.set_wheels_speed(20, 20)
+            robot_state = "moving"
             return 200, {'ok': True, 'message': 'Alvik va avanti'}
         
         elif path in ('/', '/stop'):
             robottino.brake()
+            robot_state = "stopped"
             return 200, {'ok': True, 'message': 'Alvik si ferma'}
 
         return 404, {'ok': False, 'message': 'Richiesta POST non implementata'}
