@@ -27,10 +27,8 @@ async def stop():
 
         if isinstance(dati, dict) is not True: 
             raise ValueError("Risposta del robot non valida")
-
         if isinstance(dati.get("ok"), bool) is not True:
             raise ValueError("Risposta del robot non valida")
-
         if isinstance(dati.get("message"), str) is not True:
             raise ValueError("Risposta del robot non valida")
 
@@ -64,7 +62,11 @@ async def status():
             risposta.raise_for_status()
             dati = risposta.json()
 
-        if not isinstance(dati, dict) or dati.get("ok") is not True:
+        if isinstance(dati, dict) is not True:
+            raise ValueError("Risposta del robot non valida")
+        if isinstance(dati.get("ok"), bool) is not True: 
+            raise ValueError("Risposta del robot non valida")
+        if isinstance(dati.get("message"), str) is not True: 
             raise ValueError("Risposta del robot non valida")
 
         return {
@@ -73,12 +75,21 @@ async def status():
             "message": "Alvik raggiungibile, stato motori non disponibile",
         }
 
-    except (httpx.HTTPError, ValueError):
-        return {
-            "connected": False,
-            "state": "unknown",
-            "message": "Alvik non raggiungibile o risposta non valida",
-        }
+    except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:
+        if isinstance(exc, httpx.RequestError): 
+            code = 503
+            message = "Impossibile comunicare con Alvik"
+        elif isinstance(exc, ValueError):
+            code = 502
+            message = "Alvik ha restituito una risposta non valida"
+        elif isinstance(exc, httpx.HTTPStatusError): 
+            code = 502 
+            message = "Errore HTTP nella risposta di Alvik"
+
+        return JSONResponse(
+            status_code=code, 
+            content={"ok": False, "message": message}
+        )
 
 frontend_dir = Path(__file__).resolve().parent / "frontend"
 app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
