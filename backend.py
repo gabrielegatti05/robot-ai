@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 
 load_dotenv() 
@@ -34,8 +35,17 @@ async def stop():
         }
 
     except (httpx.RequestError, ValueError) as exc:
-        # Gestisce il caso in cui il robot sia spento o irraggiungibile
-        raise httpx.HTTPException(status_code=503, detail=f"Robot non raggiungibile: {exc}")
+        if exc == httpx.RequestError: 
+            code = 503
+            message = "Impossibile comunicare con Alvik"
+        elif exc == ValueError:
+            code = 502
+            message = "Alvik ha restituito una risposta non valida"
+
+        return JSONResponse(
+            status_code=code, 
+            content={"ok": False, "message": message}
+        )
     
 @app.get("/api/status")
 async def status():
