@@ -68,7 +68,7 @@ async def status():
             raise ValueError("Risposta del robot non valida")
         if isinstance(dati.get("message"), str) is not True: 
             raise ValueError("Risposta del robot non valida")
-        if dati.get("state") in ("stopped", "moving", "unknown", "error") is not True:
+        if dati.get("state") not in ("stopped", "moving", "unknown", "error"):
             raise ValueError("Risposta del robot non valida")
 
         return {
@@ -79,13 +79,10 @@ async def status():
 
     except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:
         if isinstance(exc, httpx.RequestError): 
-            code = 503
             message = "Impossibile comunicare con Alvik"
         elif isinstance(exc, ValueError):
-            code = 502
             message = "Alvik ha restituito una risposta non valida"
         elif isinstance(exc, httpx.HTTPStatusError): 
-            code = 502 
             message = "Errore HTTP nella risposta di Alvik"
 
         return {
