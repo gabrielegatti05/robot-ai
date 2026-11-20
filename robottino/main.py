@@ -2,6 +2,7 @@ import time
 import network
 import socket
 import json
+import errno
 import secrets as se
 
 from arduino_alvik import ArduinoAlvik
@@ -31,7 +32,7 @@ def handle_request(method, path):
     global last_contact_ms
 
     if method == 'GET': 
-        if path in ('/', '/status'):
+        if path in ('/status'):
             last_contact_ms = time.ticks_ms()
 
             if robot_state == "stopped":
@@ -46,12 +47,13 @@ def handle_request(method, path):
         return 404, {'ok': False, 'message': 'Richiesta GET non implementata'}
     
     elif method == 'POST': 
-        if path in ('/', '/forward'):
+        if path in ('/forward'):
             robottino.set_wheels_speed(20, 20)
             robot_state = "moving"
+            last_contact_ms = time.ticks_ms()
             return 200, {'ok': True, 'message': 'Alvik va avanti'}
         
-        elif path in ('/', '/stop'):
+        elif path in ('/stop'):
             robottino.brake()
             robot_state = "stopped"
             return 200, {'ok': True, 'message': 'Alvik si ferma'}
