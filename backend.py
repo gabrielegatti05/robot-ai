@@ -14,7 +14,41 @@ ROBOT_URL=os.getenv('ROBOT_URL')
 
 @app.post("/api/forward")
 async def forward():
-    return {"ok": True, "message": "Comando non ancora implementato"}
+    try:
+        async with httpx.AsyncClient() as client:
+            # 1. Prima invii la richiesta al robot e aspetti la risposta
+            risposta = await client.post(f"{ROBOT_URL}/forward", timeout=5.0)
+            risposta.raise_for_status() # Genera errore se il robot risponde 4xx o 5xx
+            dati = risposta.json()
+
+            if isinstance(dati, dict) is not True: 
+                raise ValueError("Risposta del robot non valida")
+            if isinstance(dati.get("ok"), bool) is not True:
+                raise ValueError("Risposta del robot non valida")
+            if isinstance(dati.get("message"), str) is not True:
+                raise ValueError("Risposta del robot non valida")
+            
+            # 2. Poi restituisci la risposta al client che ha chiamato /api/stop
+            return {
+                "ok": dati["ok"], 
+                "message": dati["message"]
+            }
+
+    except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:
+            if isinstance(exc, httpx.RequestError): 
+                code = 503
+                message = "Impossibile comunicare con Alvik"
+            elif isinstance(exc, ValueError):
+                code = 502
+                message = "Alvik ha restituito una risposta non valida"
+            elif isinstance(exc, httpx.HTTPStatusError): 
+                code = 502 
+                message = "Errore HTTP nella risposta di Alvik"
+    
+            return JSONResponse(
+                status_code=code, 
+                content={"ok": False, "message": message}
+            )
 
 @app.post("/api/stop")
 async def stop():
