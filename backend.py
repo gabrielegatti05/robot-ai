@@ -68,9 +68,11 @@ async def status():
             raise ValueError("Risposta del robot non valida")
         if isinstance(dati.get("message"), str) is not True: 
             raise ValueError("Risposta del robot non valida")
+        if dati.get("state") in ("stopped", "moving", "unknown", "error") is not True:
+            raise ValueError("Risposta del robot non valida")
 
         return {
-            "connected": True,
+            "connected": dati["ok"],
             "state": dati["state"],
             "message": dati["message"],
         }
@@ -86,10 +88,11 @@ async def status():
             code = 502 
             message = "Errore HTTP nella risposta di Alvik"
 
-        return JSONResponse(
-            status_code=code, 
-            content={"ok": False, "message": message}
-        )
+        return {
+            "connected": False, 
+            "state": "unknown", 
+            "message": message
+        }
 
 frontend_dir = Path(__file__).resolve().parent / "frontend"
 app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
