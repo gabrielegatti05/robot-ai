@@ -8,6 +8,7 @@ from arduino_alvik import ArduinoAlvik
 
 robottino = ArduinoAlvik()
 robot_state = "unknown"
+last_contact_ms = time.ticks_ms()
 
 
 def connect_to_wifi(ssid, password):
@@ -27,8 +28,12 @@ def connect_to_wifi(ssid, password):
 
 def handle_request(method, path):
     global robot_state
+    global last_contact_ms
+
     if method == 'GET': 
         if path in ('/', '/status'):
+            last_contact_ms = time.ticks_ms()
+
             if robot_state == "stopped":
                 message = "Alvik è fermo"
             elif robot_state == "moving": 
@@ -85,6 +90,7 @@ def serve_client(client):
 
 
 def main():
+    global robot_state
     robottino.begin() #Inizializzazione hardware 
     time.sleep(2)
 
@@ -98,9 +104,22 @@ def main():
 
         server.listen(1)
         print('Server HTTP in ascolto sulla porta 80...')
-        while True:
 
-            client, address = server.accept()
+        server.settimeout(0.1)
+        while True:
+            elapsed_ms = time.ticks_diff(time.ticks_ms(), last_contact_ms)
+
+            if robot_state == "moving" and elapsed_ms >= 3000:
+                robottino.brake()
+                robot_state = "stopped"
+
+            try: 
+                client, address = server.accept()
+            except OSError as error: 
+                if error.args and error.args[0] == errno.ETIMEDOUT:
+                    continue
+                raise
+            
             try:
                 serve_client(client)
             except (OSError, ValueError) as error:
