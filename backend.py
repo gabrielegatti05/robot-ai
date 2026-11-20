@@ -34,13 +34,16 @@ async def stop():
             "message": dati["message"]
         }
 
-    except (httpx.RequestError, ValueError) as exc:
+    except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:
         if isinstance(exc, httpx.RequestError): 
             code = 503
             message = "Impossibile comunicare con Alvik"
         elif isinstance(exc, ValueError):
             code = 502
             message = "Alvik ha restituito una risposta non valida"
+        elif isinstance(exc, httpx.HTTPStatusError): 
+            code = 502 
+            message = "Errore HTTP nella risposta di Alvik"
 
         return JSONResponse(
             status_code=code, 
