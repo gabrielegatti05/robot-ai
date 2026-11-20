@@ -25,12 +25,18 @@ async def stop():
             risposta.raise_for_status() # Genera errore se il robot risponde 4xx o 5xx
             dati = risposta.json()
 
-        if dati.get("ok") is not True:
+        if isinstance(dati, dict) is not True: 
+            raise ValueError("Risposta del robot non valida")
+
+        if isinstance(dati.get("ok"), bool) is not True:
+            raise ValueError("Risposta del robot non valida")
+
+        if isinstance(dati.get("message"), str) is not True:
             raise ValueError("Risposta del robot non valida")
 
         # 2. Poi restituisci la risposta al client che ha chiamato /api/stop
         return {
-            "ok": True, 
+            "ok": dati["ok"], 
             "message": dati["message"]
         }
 
