@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="Pannello locale di controllo manuale Alvik">
+  <meta name="description" content="Pannello locale di controllo Alvik con chat">
   <title>Alvik Control</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238ce9ce'/%3E%3Cpath d='M18 24h28v23H18zm14-9v9' fill='none' stroke='%2310251f' stroke-width='4'/%3E%3Ccircle cx='26' cy='34' r='3' fill='%2310251f'/%3E%3Ccircle cx='38' cy='34' r='3' fill='%2310251f'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css">
@@ -22,7 +22,7 @@
       <span id="backend-badge" class="badge" data-tone="neutral"><span class="dot" aria-hidden="true"></span><span id="backend-label">Backend in attesa</span></span>
     </header>
 
-    <div class="intro"><p>Controllo manuale, un comando alla volta.</p><span class="mode">CONTROLLO MANUALE</span></div>
+    <div class="intro"><p>Controllo manuale e chat con il backend.</p><span class="mode">CONTROLLO MANUALE</span></div>
 
     <!-- Le etichette di stato vengono aggiornate dai dati di GET /api/status. -->
     <section class="panel status-panel" aria-labelledby="status-heading">
@@ -52,12 +52,28 @@
       </div>
     </section>
 
+    <section class="panel chat-panel" aria-labelledby="chat-heading">
+      <div class="section-top"><h2 id="chat-heading">Chat</h2><span class="small-label">MESSAGGI AL BACKEND</span></div>
+      <div id="chat-log" class="chat-log" role="log" aria-label="Messaggi della chat" aria-live="polite" aria-relevant="additions text" tabindex="0">
+        <p id="chat-empty" class="muted">Scrivi un messaggio per inviarlo al backend. La chat si svuota ricaricando la pagina.</p>
+      </div>
+      <form id="chat-form" class="chat-form">
+        <label for="chat-input" class="chat-label">Messaggio</label>
+        <textarea id="chat-input" name="message" rows="3" maxlength="4000" placeholder="Scrivi un messaggio…" aria-describedby="chat-hint chat-status" required></textarea>
+        <div class="chat-actions">
+          <p id="chat-hint" class="hint">Invio per spedire · Shift+Invio per andare a capo · Massimo 4000 caratteri</p>
+          <button id="chat-send" class="chat-send" type="submit" disabled>Invia</button>
+        </div>
+        <p id="chat-status" class="hint" role="status">Nessun messaggio inviato.</p>
+      </form>
+    </section>
+
     <section class="panel" aria-labelledby="events-heading">
       <div class="section-top"><h2 id="events-heading">Registro eventi</h2><span class="small-label">ULTIMI 12</span></div>
       <p id="events-empty" class="muted">Gli eventi di questa sessione appariranno qui.</p>
       <ol id="event-list" class="event-list" aria-label="Eventi della sessione"></ol>
     </section>
-    <footer><span class="footer-dot" aria-hidden="true"></span><span>Controllo locale · Nessuna AI attiva</span><span class="footer-note">La conferma di ricezione non indica l'esecuzione del comando.</span></footer>
+    <footer><span class="footer-dot" aria-hidden="true"></span><span>Controllo locale · Chat via backend</span><span class="footer-note">La conferma di ricezione non indica l'esecuzione del comando.</span></footer>
     <noscript><p class="panel">JavaScript non è attivo: comandi e aggiornamenti non sono disponibili.</p></noscript>
   </main>
 </body>

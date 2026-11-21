@@ -5,7 +5,9 @@
  * GET /api/status: {connected, state, message}; stati stopped/moving/unknown/error.
  * La UI visualizza il feedback del backend, senza simulare o controllare il moto.
  */
-const API = { forward: "/api/forward", stop: "/api/stop", status: "/api/status" };
+const API = { forward: "/api/forward", stop: "/api/stop", status: "/api/status", chat: "/api/chat" };
+const CHAT_TIMEOUT_MS = 60000;
+const CHAT_MAX_LENGTH = 4000;
 const POLL_MS = 1000;
 const STATUS_TIMEOUT_MS = 2500;
 const COMMAND_TIMEOUT_MS = 5000;
@@ -15,6 +17,7 @@ const dom = Object.fromEntries([
   "backend-badge", "backend-label", "robot-badge", "robot-state", "robot-message",
   "status-light", "feedback-age", "forward-button", "stop-button", "forward-hint",
   "last-command", "command-result", "events-empty", "event-list",
+  "chat-form", "chat-log", "chat-empty", "chat-input", "chat-send", "chat-status",
 ].map(id => [id, document.getElementById(id)]));
 
 let status = null;
@@ -172,6 +175,106 @@ function showCommandResult(message, error = false) {
   dom["command-result"].textContent = message;
   dom["command-result"].parentElement.dataset.tone = error ? "error" : "neutral";
 }
+
+// La chat usa una richiesta e uno stato separati dai comandi e dal polling.
+let chatPending = false;
+
+function renderChat() {
+  const message = dom["chat-input"].value.trim();
+  dom["chat-send"].disabled = chatPending || !message || message.length > CHAT_MAX_LENGTH || location.protocol === "file:";
+  dom["chat-send"].textContent = chatPending ? "Invio…" : "Invia";
+  dom["chat-form"].setAttribute("aria-busy", String(chatPending));
+}
+
+function appendChatMessage(label, message, tone = "neutral") {
+  const row = document.createElement("div");
+  row.className = "chat-message";
+  row.dataset.tone = tone;
+  const author = document.createElement("strong");
+  author.className = "chat-author";
+  author.textContent = label;
+  const text = document.createElement("p");
+  text.textContent = message;
+  row.append(author, text);
+  dom["chat-empty"].hidden = true;
+  dom["chat-log"].append(row);
+  dom["chat-log"].scrollTop = dom["chat-log"].scrollHeight;
+  return row;
+}
+
+function showChatStatus(message, error = false) {
+  dom["chat-status"].textContent = message;
+  dom["chat-status"].dataset.tone = error ? "error" : "neutral";
+}
+
+async function sendChat() {
+  const draft = dom["chat-input"].value;
+  const message = draft.trim();
+  if (chatPending || !message || message.length > CHAT_MAX_LENGTH) return;
+  if (location.protocol === "file:") {
+    showChatStatus("Messaggio non inviato: apri la pagina dal servizio HTTP.", true);
+    return;
+  }
+  chatPending = true;
+  const row = appendChatMessage("Tu", message, "user");
+  const delivery = document.createElement("span");
+  delivery.className = "chat-delivery";
+  delivery.textContent = "In attesa di conferma…";
+  row.append(delivery);
+  dom["chat-input"].value = "";
+  renderChat();
+  showChatStatus("In attesa del backend… I comandi manuali restano disponibili.");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), CHAT_TIMEOUT_MS);
+  try {
+    const response = await fetch(API.chat, {
+      method: "POST", signal: controller.signal, cache: "no-store", credentials: "same-origin",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({ message }),
+    });
+    let data = null;
+    try { data = await response.json(); } catch { /* La validità della risposta viene verificata sotto. */ }
+    const validObject = data !== null && typeof data === "object" && !Array.isArray(data);
+    if (!response.ok) {
+      const detail = validObject && typeof data.message === "string" ? ` ${data.message}` : "";
+      throw new Error(`Errore HTTP ${response.status}.${detail}`);
+    }
+    if (!validObject || (data.ok !== undefined && data.ok !== true) ||
+        (data.reply !== undefined && (typeof data.reply !== "string" || !data.reply.trim())) ||
+        (data.message !== undefined && typeof data.message !== "string") ||
+        (data.reply === undefined && data.ok !== true)) {
+      throw new Error("Risposta del backend non valida.");
+    }
+    delivery.textContent = "Ricevuto dal backend";
+    if (typeof data.reply === "string") appendChatMessage("Backend", data.reply);
+    showChatStatus(typeof data.message === "string" && data.message.trim() ? data.message : "Messaggio ricevuto dal backend.");
+  } catch (error) {
+    row.dataset.tone = "error";
+    delivery.textContent = "Ricezione non confermata";
+    const detail = error.name === "AbortError" ? "Timeout dopo 60 secondi." : error.message;
+    showChatStatus(`${detail} Ricezione non confermata; nessun reinvio automatico.`, true);
+    // Una nuova bozza scritta durante l'attesa non viene sovrascritta.
+    if (!dom["chat-input"].value) dom["chat-input"].value = draft;
+  } finally {
+    clearTimeout(timeout);
+    chatPending = false;
+    renderChat();
+  }
+}
+
+dom["chat-form"].addEventListener("submit", event => {
+  event.preventDefault();
+  void sendChat();
+});
+dom["chat-input"].addEventListener("input", renderChat);
+dom["chat-input"].addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    void sendChat();
+  }
+});
+if (location.protocol === "file:") showChatStatus("Chat non disponibile da file locale: apri la pagina dal servizio HTTP.", true);
+renderChat();
 
 dom["forward-button"].addEventListener("click", () => void sendCommand("forward"));
 dom["stop-button"].addEventListener("click", () => void sendCommand("stop"));
