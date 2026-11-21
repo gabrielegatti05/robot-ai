@@ -4,7 +4,9 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
+
 from dotenv import load_dotenv
+from llm import genera_risposta
 
 load_dotenv() 
 
@@ -162,7 +164,8 @@ async def chat(request: Request):
             content={"message": "Il messaggio supera il limite di 4000 caratteri"}
         )
 
-    return {"ok": True}
+    testo = await genera_risposta(message)
+    return {"reply": testo}
 
 
 frontend_dir = Path(__file__).resolve().parent / "frontend"
