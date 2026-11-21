@@ -1,5 +1,6 @@
 import httpx
 import os
+import asyncio
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
@@ -164,7 +165,23 @@ async def chat(request: Request):
             content={"message": "Il messaggio supera il limite di 4000 caratteri"}
         )
 
-    testo = await genera_risposta(message)
+    try: 
+        testo = await asyncio.wait_for(
+        genera_risposta(message),
+        timeout=45,
+    )
+
+    except asyncio.TimeoutError: 
+        return JSONResponse(
+            status_code=504,
+            content={"message": "Il modello non ha risposto entro 45 secondi."},
+        )
+
+    except ConnectionError: 
+        return JSONResponse(
+                    status_code=503,
+                    content={"message": "Ollama non è raggiungibile. Verifica che sia avviato."}
+                )
     return {"reply": testo}
 
 

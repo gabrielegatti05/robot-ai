@@ -7,5 +7,6 @@ async def genera_risposta(message: str) -> str:
         model="qwen3.5:9b",
         messages=[{"role": "user", "content": message}],
         think=False,
+        options={"num_predict": 512}
     )
     return response.message.content
