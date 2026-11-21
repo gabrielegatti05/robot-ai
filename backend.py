@@ -1,7 +1,7 @@
 import httpx
 import os
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
@@ -124,6 +124,46 @@ async def status():
             "state": "unknown", 
             "message": message
         }
+
+@app.post("/api/chat")
+async def chat(request: Request):
+    try:
+        dati = await request.json()
+    except ValueError:
+        return JSONResponse(
+            status_code=400,
+            content={"message": "JSON non valido"}
+        )
+
+    if not isinstance(dati, dict):
+        return JSONResponse(
+            status_code=422,
+            content={"message": "Il corpo deve essere un oggetto JSON"}
+        )
+    
+    message = dati.get("message")
+
+    if not isinstance(message, str):
+        return JSONResponse(
+            status_code=422,
+            content={"message": "Il campo message deve essere una stringa"}
+        )
+
+    message = message.strip()
+    if not message:
+        return JSONResponse(
+            status_code=422,
+            content={"message": "Il messaggio non può essere vuoto"}
+        )
+
+    if len(message.encode("utf-16-le")) // 2 > 4000:
+        return JSONResponse(
+            status_code=422,
+            content={"message": "Il messaggio supera il limite di 4000 caratteri"}
+        )
+
+    return {"ok": True}
+
 
 frontend_dir = Path(__file__).resolve().parent / "frontend"
 app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
