@@ -125,3 +125,65 @@ La pagina e gli asset vanno serviti via HTTP dallo stesso origin delle API (oppu
 - Nessun reinvio automatico. In caso d'errore viene ripristinata la bozza originale solo se il campo è ancora vuoto. Un nuovo invio manuale può duplicare un messaggio già ricevuto.
 - Testi utente, messaggi di errore e risposte sono inseriti come testo, non come HTML o Markdown eseguibile.
 - La conferma chat non modifica lo stato del robot e non prova l'esecuzione di alcuna azione.
+
+
+### Errori della chat con Ollama: contratto da implementare nel backend
+
+Questa sezione descrive le risposte attese; non aggiunge gestione degli errori al backend. Vale anche quando Ollama è chiamato tramite il client Anthropic configurato verso un endpoint locale compatibile: il frontend non vede il client usato, ma solo la risposta HTTP di FastAPI.
+
+#### Formato comune
+
+Ogni errore deve avere uno **status HTTP 4xx o 5xx**, `Content-Type: application/json` e un campo `message` testuale:
+
+```json
+{"message": "Ollama non è raggiungibile. Verifica che il servizio locale sia avviato."}
+```
+
+Il frontend mostra lo status HTTP e il campo `message`. Non serve `reply` negli errori; `ok: false` è facoltativo e non sostituisce lo status HTTP. Restituire un dizionario con `status_code` al suo interno non cambia lo status della risposta: serve impostarlo nella risposta FastAPI.
+
+Non restituire HTTP 200 con un errore dentro `reply`: apparirebbe come una normale risposta della chat. HTTP 200 con il solo `ok: false` produce invece il generico “Risposta del backend non valida”, senza mostrare il dettaglio come errore HTTP.
+
+#### Quale status usare
+
+- **400 — JSON malformato.** Esempio: `{"message": "Il corpo della richiesta non contiene JSON valido."}`
+- **422 — JSON leggibile ma dati non validi.** Il corpo non è un oggetto, il campo `message` manca, non è una stringa, è vuoto dopo `strip()` oppure supera il limite documentato. Esempio: `{"message": "Il campo message deve contenere un testo non vuoto di massimo 4000 caratteri."}`
+- **503 — servizio del modello non disponibile.** Connessione a Ollama rifiutata, servizio non raggiungibile, modello configurato non installato oppure servizio momentaneamente saturo. Esempio: `{"message": "Il modello locale non è disponibile. Verifica Ollama e il modello configurato."}`
+- **504 — attesa del modello scaduta.** Il backend interrompe l'attesa prima di ottenere la risposta completa. Esempio: `{"message": "Il modello locale non ha risposto entro il tempo previsto."}`
+- **502 — risposta del servizio del modello non utilizzabile.** Per esempio protocollo incompatibile con il client, formato inatteso o nessun testo utilizzabile nella risposta. Esempio: `{"message": "Il servizio del modello ha restituito una risposta non valida."}`
+- **500 — errore interno inatteso del backend.** Esempio: `{"message": "Errore interno durante l'elaborazione del messaggio."}`
+
+Questa è una convenzione dell'API chat da implementare, non una mappatura automatica delle eccezioni del client. Un errore HTTP 404 restituito da Ollama perché il modello non esiste non implica che FastAPI debba rispondere 404: `/api/chat` esiste, è il servizio dipendente a non essere disponibile. Analogamente, un errore di protocollo/configurazione della chiamata al modello non è un errore del messaggio dell'utente.
+
+#### Impostare davvero lo status in FastAPI
+
+Per un singolo ramo d'errore, il meccanismo è:
+
+```python
+from fastapi.responses import JSONResponse
+
+return JSONResponse(
+    status_code=503,
+    content={"message": "Il modello locale non è disponibile."},
+)
+```
+
+Questo frammento appartiene al ramo che riconosce l'errore, non alla risposta di successo. La risposta di successo con testo resta HTTP 200 e `{"reply": "Testo prodotto dal modello"}`.
+
+**Attenzione a `HTTPException`:** FastAPI normalmente serializza `HTTPException(status_code=503, detail="...")` come `{"detail": "..."}`. Il frontend attuale legge `message`, non `detail`: mostra comunque “Errore HTTP 503”, ma non il testo del dettaglio. Anche gli errori automatici di validazione Pydantic usano normalmente `detail`. Per mostrare il dettaglio senza modificare il frontend, il backend deve produrre il formato `{"message": "..."}` tramite una risposta JSON esplicita o un handler appropriato.
+
+Pydantic non è obbligatorio: con `Request` i controlli e la conversione degli errori in risposte HTTP sono responsabilità della route.
+
+#### Timeout e diagnostica
+
+- Il browser smette di attendere dopo **60 secondi**. Conviene fissare un budget complessivo backend più breve, per esempio **45 secondi**, includendo connessione, generazione, lettura e retry del client, così il backend può restituire un 504 leggibile prima del timeout del browser.
+- Un timeout del client per singolo tentativo non garantisce quel budget complessivo se sono abilitati retry. Non dare per scontata la loro assenza; verifica la configurazione del client.
+- Se il browser non riceve alcuna risposta HTTP, il backend non può consegnargli un JSON d'errore: la UI gestisce autonomamente errore di rete/timeout. Non avviene alcun reinvio automatico dal frontend.
+- Nei log del backend conserva tipo dell'eccezione e dettaglio diagnostico; al frontend invia un messaggio comprensibile, senza stack trace, chiavi o configurazioni private.
+- Il client del modello deve lavorare senza bloccare l'event loop della route, così l'attesa non blocca polling e STOP.
+
+#### Verifica manuale degli errori
+
+1. Invia una richiesta con un campo `message` valido: verifica HTTP 200 e una risposta `reply` testuale, oppure la sola conferma `ok: true` se il modello non è ancora collegato.
+2. Prova JSON malformato e poi un messaggio mancante/vuoto con un client HTTP o `/docs`: il frontend blocca gli invii vuoti normali e non serve rimuovere quel controllo per testare il backend.
+3. Con robot fermo e senza inviare comandi di movimento, verifica il caso Ollama non disponibile e il timeout, preferibilmente con risposte controllate nella prova.
+4. Controlla nel pannello Network del browser lo status effettivo, il corpo `{"message": "..."}` e il testo mostrato nella chat. Per qualsiasi errore la UI attuale mostra anche la dicitura prudenziale “Ricezione non confermata”, persino quando il backend ha risposto con uno status d'errore: non significa necessariamente che il messaggio non sia arrivato.
