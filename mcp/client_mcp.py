@@ -10,8 +10,7 @@ server_params = StdioServerParameters(
 
 async def main() -> None:
     async with Client(server_params) as client:
-        result = await client.call_tool("add", {"a": 1, "b": 2})
-        print(result.structured_content)  # {'result': 3}
+        result = await client.list_tools()
 
 if __name__ == "__main__":
     asyncio.run(main())
