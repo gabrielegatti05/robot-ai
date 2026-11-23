@@ -1,11 +1,13 @@
 from ollama import AsyncClient
 from mcp_robottino import client_mcp
+from mcp.types import TextContent 
 
 client = AsyncClient(host="http://localhost:11434")
 
 async def genera_risposta(message: str) -> str:
     async with client_mcp.connetti() as (ollama_tools, mcp_client):
         messages = [{"role": "user", "content": message}]
+        testi = []
 
         response = await client.chat(
             model="qwen3.5:9b",
@@ -29,4 +31,18 @@ async def genera_risposta(message: str) -> str:
                         tool.function.name,
                         tool.function.arguments,
                     )
-                    messages.append({'role': 'tool', 'tool_name': tool.function.name, 'content': str(result)})
+
+                    for blocco in result.content: 
+                        if isinstance(blocco, TextContent):
+                            testi.append(blocco.text)
+
+                    contenuto = "\n".join(testi) 
+
+                    messages.append({
+                        'role': 'tool', 
+                        'tool_name': tool.function.name, 
+                        'content': contenuto
+                    })
+
+        else: 
+            return response.message.content
