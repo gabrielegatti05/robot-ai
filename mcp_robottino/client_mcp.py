@@ -2,13 +2,15 @@ import sys
 import asyncio
 from pathlib import Path
 from mcp import Client, StdioServerParameters
+from contextlib import asynccontextmanager
 
 server_params = StdioServerParameters(
     command=sys.executable,
     args=[str(Path(__file__).resolve().with_name("server_mcp.py"))],
 )
 
-async def main() -> list[dict]:
+@asynccontextmanager
+async def connetti(): 
     async with Client(server_params) as client:
         result = await client.list_tools()
         ollama_tools = []
@@ -23,8 +25,11 @@ async def main() -> list[dict]:
                 },
             })
             
-        return ollama_tools
-        
+        yield ollama_tools, client
+
+async def main() -> dict:
+    async with connetti() as (ollama_tools, client):
+        print(ollama_tools)
 
 if __name__ == "__main__":
     asyncio.run(main())
