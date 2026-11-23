@@ -27,7 +27,7 @@ async def connetti():
             
         yield ollama_tools, client
 
-async def main() -> dict:
+async def main() -> None:
     async with connetti() as (ollama_tools, client):
         print(ollama_tools)
 

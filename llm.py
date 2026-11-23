@@ -13,4 +13,4 @@ async def genera_risposta(message: str) -> str:
             tools=ollama_tools,
         )
         
-    return response.message.content
+        return response.message.content
