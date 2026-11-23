@@ -44,5 +44,16 @@ async def genera_risposta(message: str) -> str:
                         'content': contenuto
                     })
 
+                else: 
+                    messages.append({
+                        "role": "tool",
+                        "tool_name": tool.function.name,
+                        "content": (
+                            f"Errore: il tool '{tool.function.name}' non è disponibile. "
+                            f"Tool disponibili: {', '.join(sorted(nomi_consentiti))}. "
+                            "Scegli un tool disponibile se adatto alla richiesta."
+                        )
+                    })
+
         else: 
             return response.message.content
