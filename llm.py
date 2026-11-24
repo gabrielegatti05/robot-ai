@@ -3,10 +3,17 @@ from mcp_robottino import client_mcp
 from mcp.types import TextContent 
 
 client = AsyncClient(host="http://localhost:11434")
+system_prompt = "You are the brain of a little robot; you will need to issue commands based on the input you receive and what you are asked to do."
 
 async def genera_risposta(message: str) -> str:
     async with client_mcp.connetti() as (ollama_tools, mcp_client):
-        messages = [{"role": "user", "content": message}]
+        messages = [{
+            "role": "system",
+            "content": system_prompt
+        },{
+            "role": "user", 
+            "content": message
+        }]
 
         nomi_consentiti = {
             definizione["function"]["name"]
