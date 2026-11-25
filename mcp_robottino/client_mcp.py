@@ -6,7 +6,8 @@ from contextlib import asynccontextmanager
 
 server_params = StdioServerParameters(
     command=sys.executable,
-    args=[str(Path(__file__).resolve().with_name("server_mcp.py"))],
+    args=["-m", "mcp_robottino.server_mcp"],
+    cwd=str(Path(__file__).resolve().parent.parent),
 )
 
 @asynccontextmanager

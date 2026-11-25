@@ -168,13 +168,13 @@ async def chat(request: Request):
     try: 
         testo = await asyncio.wait_for(
         genera_risposta(message),
-        timeout=45,
+        timeout=450,
     )
 
     except asyncio.TimeoutError: 
         return JSONResponse(
             status_code=504,
-            content={"message": "Il modello non ha risposto entro 45 secondi."},
+            content={"message": "Il modello non ha risposto entro 450 secondi."},
         )
 
     except ConnectionError: 
