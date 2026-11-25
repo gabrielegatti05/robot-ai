@@ -119,9 +119,9 @@ La pagina e gli asset vanno serviti via HTTP dallo stesso origin delle API (oppu
 ### Comportamento dell'interfaccia
 
 - Invio spedisce; Shift+Invio inserisce una nuova riga. La composizione IME non causa invii involontari.
-- Una sola richiesta chat alla volta, con timeout browser di 60 secondi. È possibile scrivere la bozza successiva durante l'attesa.
+- Una sola richiesta chat alla volta, senza timeout applicativo nel frontend. È possibile scrivere la bozza successiva durante l'attesa.
 - STOP, Avanti e polling dello stato non dipendono dalla richiesta chat; la chat non richiede che Alvik sia collegato.
-- Timeout, errori di rete e risposte invalide mostrano **Ricezione non confermata**. Un timeout non annulla eventuale elaborazione già avviata nel backend.
+- Errori di rete, risposte HTTP di errore e risposte invalide mostrano **Ricezione non confermata**. Il frontend non interrompe la chat dopo un tempo prefissato; eventuali timeout del backend o dell'infrastruttura restano indipendenti e non annullano necessariamente elaborazioni già avviate.
 - Nessun reinvio automatico. In caso d'errore viene ripristinata la bozza originale solo se il campo è ancora vuoto. Un nuovo invio manuale può duplicare un messaggio già ricevuto.
 - Testi utente, messaggi di errore e risposte sono inseriti come testo, non come HTML o Markdown eseguibile.
 - La conferma chat non modifica lo stato del robot e non prova l'esecuzione di alcuna azione.
@@ -175,9 +175,9 @@ Pydantic non è obbligatorio: con `Request` i controlli e la conversione degli e
 
 #### Timeout e diagnostica
 
-- Il browser smette di attendere dopo **60 secondi**. Conviene fissare un budget complessivo backend più breve, per esempio **45 secondi**, includendo connessione, generazione, lettura e retry del client, così il backend può restituire un 504 leggibile prima del timeout del browser.
+- Il frontend non impone un timeout alla richiesta chat: attende la risposta o un errore di rete. I timeout del backend, del client del modello o dell'infrastruttura restano separati. Il limite backend di **45 secondi**, se configurato, non viene modificato dalla rimozione del timeout frontend; alla scadenza il backend può restituire HTTP 504.
 - Un timeout del client per singolo tentativo non garantisce quel budget complessivo se sono abilitati retry. Non dare per scontata la loro assenza; verifica la configurazione del client.
-- Se il browser non riceve alcuna risposta HTTP, il backend non può consegnargli un JSON d'errore: la UI gestisce autonomamente errore di rete/timeout. Non avviene alcun reinvio automatico dal frontend.
+- Se il browser non riceve alcuna risposta HTTP, il backend non può consegnargli un JSON d'errore: la UI gestisce autonomamente l'errore di rete. Non avviene alcun reinvio automatico dal frontend.
 - Nei log del backend conserva tipo dell'eccezione e dettaglio diagnostico; al frontend invia un messaggio comprensibile, senza stack trace, chiavi o configurazioni private.
 - Il client del modello deve lavorare senza bloccare l'event loop della route, così l'attesa non blocca polling e STOP.
 

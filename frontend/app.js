@@ -6,7 +6,6 @@
  * La UI visualizza il feedback del backend, senza simulare o controllare il moto.
  */
 const API = { forward: "/api/forward", stop: "/api/stop", status: "/api/status", chat: "/api/chat" };
-const CHAT_TIMEOUT_MS = 60000;
 const CHAT_MAX_LENGTH = 4000;
 const POLL_MS = 1000;
 const STATUS_TIMEOUT_MS = 2500;
@@ -71,7 +70,7 @@ function renderStatus() {
     `Ultimo feedback valido: ${Math.floor((performance.now() - lastFeedback) / 1000)} s fa` : "Nessun feedback ricevuto";
 }
 
-/* Le richieste hanno scadenza nel browser, senza retry dei comandi.
+/* Le richieste di stato e comando hanno scadenza nel browser, senza retry dei comandi.
  * Un timeout o un abort non annullano un comando già ricevuto dal backend.
  */
 async function requestJson(url, { method = "GET", timeoutMs, controller = new AbortController() }) {
@@ -224,11 +223,9 @@ async function sendChat() {
   dom["chat-input"].value = "";
   renderChat();
   showChatStatus("In attesa del backend… I comandi manuali restano disponibili.");
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), CHAT_TIMEOUT_MS);
   try {
     const response = await fetch(API.chat, {
-      method: "POST", signal: controller.signal, cache: "no-store", credentials: "same-origin",
+      method: "POST", cache: "no-store", credentials: "same-origin",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({ message }),
     });
@@ -251,12 +248,11 @@ async function sendChat() {
   } catch (error) {
     row.dataset.tone = "error";
     delivery.textContent = "Ricezione non confermata";
-    const detail = error.name === "AbortError" ? "Timeout dopo 60 secondi." : error.message;
+    const detail = error.message;
     showChatStatus(`${detail} Ricezione non confermata; nessun reinvio automatico.`, true);
     // Una nuova bozza scritta durante l'attesa non viene sovrascritta.
     if (!dom["chat-input"].value) dom["chat-input"].value = draft;
   } finally {
-    clearTimeout(timeout);
     chatPending = false;
     renderChat();
   }
