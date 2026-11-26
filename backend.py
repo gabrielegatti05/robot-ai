@@ -16,12 +16,12 @@ app = FastAPI()
 ROBOT_URL=os.getenv('ROBOT_URL')
 
 @app.post("/api/forward")
-async def forward(rx_speed: int = 20, sx_speed: int = 20):
+async def forward(dx_speed: int = 20, sx_speed: int = 20):
     try:
         async with httpx.AsyncClient() as client:
 
             #Send the request to the bot
-            wheels_speed = {"right": rx_speed, 
+            wheels_speed = {"right": dx_speed, 
                             "left": sx_speed}
             risposta = await client.post(
                 f"{ROBOT_URL}/forward", 

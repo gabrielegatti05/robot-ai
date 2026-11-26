@@ -12,11 +12,15 @@ def add(a: int, b: int) -> int:
     return a + b
 
 @mcp.tool()
-async def move(state: bool) -> str:
-    """Move forward if state is True; stop if state is False."""
+async def move(state: bool, sx: int, dx: int) -> str:
+    """Move the robot forward when state is True, or stop it when state is False.
+
+    When state is True, provide wheel speeds for both the right wheel and the left wheel.
+    Default values are used if wheel speeds are omitted.
+    """
 
     if state: 
-        risposta = await bk.forward()
+        risposta = await bk.forward(dx, sx)
     else: 
         risposta = await bk.stop()
 
