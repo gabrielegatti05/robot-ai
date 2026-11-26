@@ -48,7 +48,11 @@ def handle_request(method, path):
     
     elif method == 'POST': 
         if path in ('/forward'):
-            robottino.set_wheels_speed(20, 20)
+            dati_ricevuti = json.loads()
+            rx_speed = dati_ricevuti["right"]
+            sx_speed = dati_ricevuti["left"]
+
+            robottino.set_wheels_speed(rx_speed, sx_speed)
             robot_state = "moving"
             last_contact_ms = time.ticks_ms()
             return 200, {'ok': True, 'message': 'Alvik va avanti'}

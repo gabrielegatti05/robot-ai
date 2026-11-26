@@ -16,22 +16,31 @@ app = FastAPI()
 ROBOT_URL=os.getenv('ROBOT_URL')
 
 @app.post("/api/forward")
-async def forward():
+async def forward(rx_speed: int = 20, sx_speed: int = 20):
     try:
         async with httpx.AsyncClient() as client:
-            # 1. Prima invii la richiesta al robot e aspetti la risposta
-            risposta = await client.post(f"{ROBOT_URL}/forward", timeout=5.0)
-            risposta.raise_for_status() # Genera errore se il robot risponde 4xx o 5xx
+
+            #Send the request to the bot
+            wheels_speed = {"right": rx_speed, 
+                            "left": sx_speed}
+            risposta = await client.post(
+                f"{ROBOT_URL}/forward", 
+                json=wheels_speed, 
+                timeout=5.0)
+            risposta.raise_for_status() 
             dati = risposta.json()
 
+
+            #Value Errorors.
             if isinstance(dati, dict) is not True: 
                 raise ValueError("Risposta del robot non valida")
             if isinstance(dati.get("ok"), bool) is not True:
                 raise ValueError("Risposta del robot non valida")
             if isinstance(dati.get("message"), str) is not True:
                 raise ValueError("Risposta del robot non valida")
+
             
-            # 2. Poi restituisci la risposta al client che ha chiamato /api/stop
+            #Message to the client after the stop was executed
             return {
                 "ok": dati["ok"], 
                 "message": dati["message"]
