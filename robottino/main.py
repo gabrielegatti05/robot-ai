@@ -39,6 +39,16 @@ def handle_request(method, path, body):
                 message = "Alvik è fermo"
             elif robot_state == "moving": 
                 message = "Alvik si sta muovendo"
+            elif robot_state == "rotating": 
+                if robottino.is_target_reached(): 
+                    robot_state = "rotation_completed"
+                    message = "Alvik ha finito di ruotare"
+                else:
+                    message = "Alvik sta ruotando"
+
+            elif robot_state == "rotation_completed":
+                message = "Alvik ha finito di ruotare"
+                            
             else: 
                 message = "Server Alvik attivo, ma stato sconosciuto"
 
@@ -61,6 +71,12 @@ def handle_request(method, path, body):
             robottino.brake()
             robot_state = "stopped"
             return 200, {'ok': True, 'message': 'Alvik si ferma'}
+
+        elif path in ('/rotate'):
+            robottino.rotate(90, blocking=False)
+            robot_state = "rotating"
+            last_contact_ms = time.ticks_ms()
+            return 200, {"ok": True, 'message': 'Alvik sta ruotando'}
 
         return 404, {'ok': False, 'message': 'Richiesta POST non implementata'}
     
@@ -132,7 +148,7 @@ def main():
         while True:
             elapsed_ms = time.ticks_diff(time.ticks_ms(), last_contact_ms)
 
-            if robot_state == "moving" and elapsed_ms >= 3000:
+            if robot_state in ("moving", "rotating")  and elapsed_ms >= 3000:
                 robottino.brake()
                 robot_state = "stopped"
 
