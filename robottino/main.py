@@ -31,9 +31,18 @@ def connect_to_wifi(ssid, password):
 
 
 def handle_request(method, path, body):
+    """handle_request permette la gestione delle richieste HTTP che arrivano, è il ponte tra il robottino e il backend. 
+    I due metodi con cui le chiamate arrivano sono GET e POST, con GET arriva solo /status
+    Con POST arrivano: /stop, /move e /rotate
+
+    Il comando /stop non ha bisogno di variabili per l'inserimento 
+    /move e /rotate hanno bisogno di variabili per poter funzionare, le informazioni arrivano tramite json insieme alla richiesta.
+    """
+
     global robot_state
     global last_contact_ms
     global rotation_started_ms
+
 
     if method == 'GET': 
         if path == ('/status'):
@@ -41,16 +50,21 @@ def handle_request(method, path, body):
 
             if robot_state == "stopped":
                 message = "Alvik è fermo"
+
             elif robot_state == "moving": 
                 message = "Alvik si sta muovendo"
+
             elif robot_state == "rotating": 
+
                 if robottino.is_target_reached(): 
                     robot_state = "rotation_completed"
                     message = "Alvik ha finito di ruotare"
                 else:
                     message = "Alvik sta ruotando"
+
             elif robot_state == "rotation_timeout": 
                 message = "Rotazione scaduta: arresto richiesto"
+
             elif robot_state == "rotation_completed":
                 message = "Alvik ha finito di ruotare"
                             
@@ -58,8 +72,10 @@ def handle_request(method, path, body):
                 message = "Server Alvik attivo, ma stato sconosciuto"
 
             return 200, {'ok': True, 'state': robot_state, 'message': message}
+
         
         return 404, {'ok': False, 'message': 'Richiesta GET non implementata'}
+    
     
     elif method == 'POST': 
         if robot_state == "rotating" and path in ("/forward", "/rotate"): 
@@ -85,7 +101,10 @@ def handle_request(method, path, body):
         elif path == ('/rotate'):
             rotation_started_ms = time.ticks_ms()
 
-            robottino.rotate(90, blocking=False)
+            dati_ricevuti = json.loads(body.decode("utf-8"))
+            angle = dati_ricevuti["angle"]
+
+            robottino.rotate(angle, blocking=False)
             robot_state = "rotating"
             last_contact_ms = time.ticks_ms()
 

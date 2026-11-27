@@ -101,11 +101,18 @@ async def stop():
         )
 
 @app.post("/api/rotate")
-async def rotate():
+async def rotate(angle: int):
     try:
         async with httpx.AsyncClient() as client:
+
+            rotation_angle = angle
+
             # 1. Prima invii la richiesta al robot e aspetti la risposta
-            risposta = await client.post(f"{ROBOT_URL}/rotate", timeout=5.0)
+            risposta = await client.post(
+                f"{ROBOT_URL}/rotate", 
+                json=rotation_angle, 
+                timeout=5.0
+            )
             risposta.raise_for_status() # Genera errore se il robot risponde 4xx o 5xx
             dati = risposta.json()
 

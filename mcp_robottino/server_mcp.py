@@ -31,10 +31,11 @@ async def move(state: bool, sx: int = 20, dx: int = 20) -> str:
     raise RuntimeError(corpo["message"])
 
 @mcp.tool()
-async def rotate() -> str:
-    """Let the robot rotate."""
+async def rotate(angle: int) -> str:
+    """Let the robot rotate for a given angle. The angle goes from -360 to 360. 
+    From -360 to 0 the robot rotates on the right, from 0 to 360 the robot rotates on the left"""
 
-    risposta = await bk.rotate()
+    risposta = await bk.rotate(angle)
 
     if isinstance(risposta, dict):
         if not risposta["ok"]:
