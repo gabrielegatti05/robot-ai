@@ -9,7 +9,10 @@ from arduino_alvik import ArduinoAlvik
 
 robottino = ArduinoAlvik()
 robot_state = "unknown"
+
 last_contact_ms = time.ticks_ms()
+rotation_started_ms = None
+rotation_timeour_ms = 10000
 
 
 def connect_to_wifi(ssid, password):
@@ -30,9 +33,10 @@ def connect_to_wifi(ssid, password):
 def handle_request(method, path, body):
     global robot_state
     global last_contact_ms
+    global rotation_started_ms
 
     if method == 'GET': 
-        if path in ('/status'):
+        if path == ('/status'):
             last_contact_ms = time.ticks_ms()
 
             if robot_state == "stopped":
@@ -45,7 +49,8 @@ def handle_request(method, path, body):
                     message = "Alvik ha finito di ruotare"
                 else:
                     message = "Alvik sta ruotando"
-
+            elif robot_state == "rotation_timeout": 
+                message = "Rotazione scaduta: arresto richiesto"
             elif robot_state == "rotation_completed":
                 message = "Alvik ha finito di ruotare"
                             
@@ -60,7 +65,7 @@ def handle_request(method, path, body):
         if robot_state == "rotating" and path in ("/forward", "/rotate"): 
             return 409, {"ok": False, "message": "Rotazione già in corso"}
 
-        if path in ('/forward'):
+        if path == ('/forward'):
             dati_ricevuti = json.loads(body.decode("utf-8"))
             rx_speed = dati_ricevuti["right"]
             sx_speed = dati_ricevuti["left"]
@@ -68,17 +73,22 @@ def handle_request(method, path, body):
             robottino.set_wheels_speed(sx_speed, rx_speed)
             robot_state = "moving"
             last_contact_ms = time.ticks_ms()
+
             return 200, {'ok': True, 'message': 'Alvik si muove'}
         
-        elif path in ('/stop'):
+        elif path == ('/stop'):
             robottino.brake()
             robot_state = "stopped"
+
             return 200, {'ok': True, 'message': 'Alvik si ferma'}
 
-        elif path in ('/rotate'):
+        elif path == ('/rotate'):
+            rotation_started_ms = time.ticks_ms()
+
             robottino.rotate(90, blocking=False)
             robot_state = "rotating"
             last_contact_ms = time.ticks_ms()
+
             return 200, {"ok": True, 'message': 'Alvik sta ruotando'}
 
         return 404, {'ok': False, 'message': 'Richiesta POST non implementata'}
@@ -158,6 +168,13 @@ def main():
             if robot_state in ("moving", "rotating")  and elapsed_ms >= 3000:
                 robottino.brake()
                 robot_state = "stopped"
+
+            if robot_state == "rotating" and rotation_started_ms is not None:
+                rotation_elapsed = time.ticks_diff(time.ticks_ms(), rotation_started_ms)
+
+                if rotation_elapsed >= rotation_timeour_ms:
+                    robottino.brake()
+                    robot_state = "rotation_timeout"
 
             try: 
                 client, address = server.accept()
