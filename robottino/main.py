@@ -57,6 +57,9 @@ def handle_request(method, path, body):
         return 404, {'ok': False, 'message': 'Richiesta GET non implementata'}
     
     elif method == 'POST': 
+        if robot_state == "rotating" and path in ("/forward", "/rotate"): 
+            return 409, {"ok": False, "message": "Rotazione già in corso"}
+
         if path in ('/forward'):
             dati_ricevuti = json.loads(body.decode("utf-8"))
             rx_speed = dati_ricevuti["right"]
@@ -121,7 +124,11 @@ def serve_client(client):
     except (ValueError, UnicodeError):
         code, data = 400, {'ok': False, 'message': 'Richiesta non valida'}
     body = json.dumps(data).encode()
-    reason = {200: 'OK', 400: 'Bad Request', 404: 'Not Found'}[code]
+    reason = {200: 'OK', 
+              400: 'Bad Request', 
+              404: 'Not Found', 
+              409: 'Conflict'
+            }[code]
     header = ('HTTP/1.1 %d %s\r\nContent-Type: application/json\r\n'
               'Content-Length: %d\r\nConnection: close\r\n\r\n'
               % (code, reason, len(body))).encode()
