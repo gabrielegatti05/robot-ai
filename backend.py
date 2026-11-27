@@ -99,6 +99,44 @@ async def stop():
             status_code=code, 
             content={"ok": False, "message": message}
         )
+
+@app.post("/api/rotate")
+async def rotate():
+    try:
+        async with httpx.AsyncClient() as client:
+            # 1. Prima invii la richiesta al robot e aspetti la risposta
+            risposta = await client.post(f"{ROBOT_URL}/rotate", timeout=5.0)
+            risposta.raise_for_status() # Genera errore se il robot risponde 4xx o 5xx
+            dati = risposta.json()
+
+        if isinstance(dati, dict) is not True: 
+            raise ValueError("Risposta del robot non valida")
+        if isinstance(dati.get("ok"), bool) is not True:
+            raise ValueError("Risposta del robot non valida")
+        if isinstance(dati.get("message"), str) is not True:
+            raise ValueError("Risposta del robot non valida")
+
+        # 2. Poi restituisci la risposta al client che ha chiamato /api/rotate
+        return {
+            "ok": dati["ok"], 
+            "message": dati["message"]
+        }
+
+    except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:
+        if isinstance(exc, httpx.RequestError): 
+            code = 503
+            message = "Impossibile comunicare con Alvik"
+        elif isinstance(exc, ValueError):
+            code = 502
+            message = "Alvik ha restituito una risposta non valida"
+        elif isinstance(exc, httpx.HTTPStatusError): 
+            code = 502 
+            message = "Errore HTTP nella risposta di Alvik"
+
+        return JSONResponse(
+            status_code=code, 
+            content={"ok": False, "message": message}
+        )
     
 @app.get("/api/status")
 async def status():
