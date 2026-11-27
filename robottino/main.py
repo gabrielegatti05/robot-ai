@@ -52,10 +52,10 @@ def handle_request(method, path, body):
             rx_speed = dati_ricevuti["right"]
             sx_speed = dati_ricevuti["left"]
 
-            robottino.set_wheels_speed(rx_speed, sx_speed)
+            robottino.set_wheels_speed(sx_speed, rx_speed)
             robot_state = "moving"
             last_contact_ms = time.ticks_ms()
-            return 200, {'ok': True, 'message': 'Alvik va avanti'}
+            return 200, {'ok': True, 'message': 'Alvik si muove'}
         
         elif path in ('/stop'):
             robottino.brake()

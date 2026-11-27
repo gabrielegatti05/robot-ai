@@ -12,11 +12,11 @@ def add(a: int, b: int) -> int:
     return a + b
 
 @mcp.tool()
-async def move(state: bool, sx: int, dx: int) -> str:
+async def move(state: bool, sx: int = 20, dx: int = 20) -> str:
     """Move the robot forward when state is True, or stop it when state is False.
 
     When state is True, provide wheel speeds for both the right wheel and the left wheel.
-    Default values are used if wheel speeds are omitted.
+    Default values are used if wheel speeds are omitted, in case you want to stop the bot the wheel speed can be omitted.
     """
 
     if state: 
