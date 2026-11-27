@@ -27,7 +27,7 @@ def connect_to_wifi(ssid, password):
     return wlan
 
 
-def handle_request(method, path):
+def handle_request(method, path, body):
     global robot_state
     global last_contact_ms
 
@@ -48,7 +48,7 @@ def handle_request(method, path):
     
     elif method == 'POST': 
         if path in ('/forward'):
-            dati_ricevuti = json.loads()
+            dati_ricevuti = json.loads(body.decode("utf-8"))
             rx_speed = dati_ricevuti["right"]
             sx_speed = dati_ricevuti["left"]
 
@@ -80,11 +80,28 @@ def serve_client(client):
             raise ValueError('Richiesta incompleta')
         request += chunk
     try:
-        method, path, version = request.split(b'\r\n', 1)[0].decode().split()
+        headers, body = request.split(b'\r\n\r\n', 1)
+        method, path, version = headers.split(b'\r\n', 1)[0].decode().split()
+
         if version not in ('HTTP/1.0', 'HTTP/1.1'):
             raise ValueError('Versione HTTP non valida')
         print(method, path)
-        code, data = handle_request(method, path)
+
+        content_length = 0
+
+        for line in headers.split(b'\r\n')[1:]:
+            name, value = line.split(b':', 1)
+            if name.strip().lower() == b'content-length':
+                content_length = int(value.strip())
+
+        while len(body) < content_length:
+            chunk = client.recv(content_length - len(body))
+            if not chunk:
+                raise ValueError('Corpo incompleto')
+            body += chunk
+
+        code, data = handle_request(method, path, body)
+        
     except (ValueError, UnicodeError):
         code, data = 400, {'ok': False, 'message': 'Richiesta non valida'}
     body = json.dumps(data).encode()
