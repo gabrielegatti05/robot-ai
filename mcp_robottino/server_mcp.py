@@ -30,6 +30,19 @@ async def move(state: bool, sx: int = 20, dx: int = 20) -> str:
     corpo = json.loads(risposta.body)
     raise RuntimeError(corpo["message"])
 
+@mcp.tool()
+async def rotate() -> str:
+    """Let the robot rotate."""
+
+    risposta = await bk.rotate()
+
+    if isinstance(risposta, dict):
+        if not risposta["ok"]:
+            raise RuntimeError(risposta["message"])
+        return risposta["message"]
+    
+    corpo = json.loads(risposta.body)
+    raise RuntimeError(corpo["message"])
 
 @mcp.tool()
 def current_datetime() -> str: 
