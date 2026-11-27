@@ -105,7 +105,7 @@ async def rotate(angle: int):
     try:
         async with httpx.AsyncClient() as client:
 
-            rotation_angle = angle
+            rotation_angle = {'angle': angle}
 
             # 1. Prima invii la richiesta al robot e aspetti la risposta
             risposta = await client.post(
@@ -113,7 +113,9 @@ async def rotate(angle: int):
                 json=rotation_angle, 
                 timeout=5.0
             )
-            risposta.raise_for_status() # Genera errore se il robot risponde 4xx o 5xx
+
+            if risposta.status_code != 409:
+                risposta.raise_for_status()
             dati = risposta.json()
 
         if isinstance(dati, dict) is not True: 
@@ -126,7 +128,7 @@ async def rotate(angle: int):
         # 2. Poi restituisci la risposta al client che ha chiamato /api/rotate
         return {
             "ok": dati["ok"], 
-            "message": dati["message"]
+            "message": dati["message"] 
         }
 
     except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:
@@ -159,7 +161,16 @@ async def status():
             raise ValueError("Risposta del robot non valida")
         if isinstance(dati.get("message"), str) is not True: 
             raise ValueError("Risposta del robot non valida")
-        if dati.get("state") not in ("stopped", "moving", "unknown", "error"):
+        
+        if dati.get("state") not in (
+            "stopped", 
+            "moving", 
+            "unknown", 
+            "error", 
+            "rotating",
+            "rotation_completed",
+            "rotation_timeout"
+            ):
             raise ValueError("Risposta del robot non valida")
 
         return {
