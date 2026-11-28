@@ -62,7 +62,7 @@ async def forward(dx_speed: int = 20, sx_speed: int = 20):
             }
 
     except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:
-        error_handling(exc)
+        return error_handling(exc)
 
 
 @app.post("/api/stop")
@@ -82,7 +82,7 @@ async def stop():
         }
 
     except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:
-        error_handling(exc)
+        return error_handling(exc)
         
 
 @app.post("/api/rotate")
@@ -139,7 +139,7 @@ async def rotate(angle: int):
 
 
     except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:
-        error_handling(exc)
+        return error_handling(exc)
     
 @app.get("/api/status")
 async def status():
