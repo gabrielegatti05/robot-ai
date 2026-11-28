@@ -51,6 +51,12 @@ def current_datetime() -> str:
 
     return datetime.now().isoformat()
 
+@mcp.tool()
+def battery_level() -> float: 
+    """Gives robot battery level"""
+
+    return bk.battery_level()
+
 
 if __name__ == "__main__":
     mcp.run()
