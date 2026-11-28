@@ -182,23 +182,33 @@ async def status():
             "message": message
         }
 
-@app.get("api/battery")
+@app.get("/api/battery")
 async def battery_level():
     try:
         async with httpx.AsyncClient(timeout=2.0) as client:
-            risposta = await client.get(f"{ROBOT_URL}/status")
+            risposta = await client.get(f"{ROBOT_URL}/battery")
             risposta.raise_for_status()
             dati = risposta.json()
 
         check_value(dati)
 
+        percent = dati.get("battery_percent")
+
+        if (
+            isinstance(percent, bool)
+            or not isinstance(percent, (int, float))
+            or not 0 <= percent <= 100
+        ):
+            raise ValueError("Percentuale batteria non valida")
+        
         return {
             "ok": dati["ok"], 
-            "message": dati["message"]
+            "message": dati["message"], 
+            "battery_percent": dati["battery_percent"]
         }
 
-    except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:
-        error_handling(exc)
+    except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:        
+        return error_handling(exc)
 
 
 @app.post("/api/chat")

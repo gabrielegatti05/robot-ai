@@ -71,7 +71,7 @@ def handle_request(method, path, body):
         elif path == ('/battery'):
             charge = robottino.get_battery_charge()
 
-            return 200, {'ok': True, 'message': charge}
+            return 200, {'ok': True, 'message': "Stato batteria inviato", "battery_percent": charge}
         
         return 404, {'ok': False, 'message': 'Richiesta GET non implementata'}
     
