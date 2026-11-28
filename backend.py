@@ -182,6 +182,25 @@ async def status():
             "message": message
         }
 
+@app.get("api/battery")
+async def battery_level():
+    try:
+        async with httpx.AsyncClient(timeout=2.0) as client:
+            risposta = await client.get(f"{ROBOT_URL}/status")
+            risposta.raise_for_status()
+            dati = risposta.json()
+
+        check_value(dati)
+
+        return {
+            "ok": dati["ok"], 
+            "message": dati["message"]
+        }
+
+    except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:
+        error_handling(exc)
+
+
 @app.post("/api/chat")
 async def chat(request: Request):
     try:
