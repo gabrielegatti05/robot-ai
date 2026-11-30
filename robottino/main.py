@@ -32,7 +32,7 @@ def connect_to_wifi(ssid, password):
 
 def handle_request(method, path, body):
     """handle_request permette la gestione delle richieste HTTP che arrivano, è il ponte tra il robottino e il backend. 
-    I due metodi con cui le chiamate arrivano sono GET e POST, con GET arriva solo /status
+    I due metodi con cui le chiamate arrivano sono GET e POST, con GET arriva solo /status e /battery
     Con POST arrivano: /stop, /move e /rotate
 
     Il comando /stop non ha bisogno di variabili per l'inserimento 
@@ -115,6 +115,10 @@ def handle_request(method, path, body):
 
 
 def serve_client(client):
+    """Riceve e analizza una singola richiesta HTTP da un client connesso, la inoltra a handle_request() e restituisce stato e dati di risposta.
+    Gestisce limiti di dimensione, timeout e lettura del corpo tramite Content-Length.
+    """
+
     client.settimeout(1)
     request = b''
     started = time.ticks_ms()
@@ -164,8 +168,17 @@ def serve_client(client):
 
 
 def main():
+    """Inizializza il robottino, collega la scheda al Wi-Fi e avvia un server HTTP sulla porta 80. 
+    Durante il ciclo principale controlla lo stato di rotazione, i timeout di sicurezza e accetta le richieste dei client. 
+
+    Sono presenti all'interno due watchdog che si occupano: 
+    - Controllare che rotating non si blocchi in loop, nel caso rotating continui per più di 10 secondi si interrompe la funzione restituendo l'errore. 
+    - Se non arrivano più le richieste di GET status dal client per più di 3 secondi il robottino si blocca 
+    """
+
     global robot_state
-    robottino.begin() #Inizializzazione hardware 
+
+    robottino.begin() 
     time.sleep(2)
 
     wlan = connect_to_wifi(se.SSID, se.PASSWORD)
