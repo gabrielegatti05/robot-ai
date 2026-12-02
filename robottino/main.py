@@ -82,10 +82,9 @@ def handle_request(method, path, body):
 
         if path == ('/forward'):
             dati_ricevuti = json.loads(body.decode("utf-8"))
-            rx_speed = dati_ricevuti["right"]
-            sx_speed = dati_ricevuti["left"]
+            distance = dati_ricevuti["distance"]
 
-            robottino.set_wheels_speed(sx_speed, rx_speed)
+            robottino.move(distance, blocking=False)
             robot_state = "moving"
             last_contact_ms = time.ticks_ms()
 
@@ -199,7 +198,10 @@ def main():
 
             elapsed_ms = time.ticks_diff(time.ticks_ms(), last_contact_ms)
 
-            if robot_state in ("moving", "rotating")  and elapsed_ms >= 3000:
+            if robot_state == "moving" and robottino.is_target_reached():
+                robot_state = "stopped"
+
+            if robot_state in ("moving", "rotating") and elapsed_ms >= 3000:
                 robottino.brake()
                 robot_state = "stopped"
 
