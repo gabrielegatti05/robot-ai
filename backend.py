@@ -40,16 +40,15 @@ def error_handling(exc):
     )
 
 @app.post("/api/forward")
-async def forward(dx_speed: int = 20, sx_speed: int = 20):
+async def forward(distance: int):
     try:
         async with httpx.AsyncClient() as client:
 
             #Send the request to the bot
-            wheels_speed = {"right": dx_speed, 
-                            "left": sx_speed}
+            mooving_distance = {"distance": distance}
             risposta = await client.post(
                 f"{ROBOT_URL}/forward", 
-                json=wheels_speed, 
+                json=mooving_distance, 
                 timeout=5.0)
             risposta.raise_for_status() 
             dati = risposta.json()
