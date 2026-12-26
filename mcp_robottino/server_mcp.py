@@ -52,10 +52,18 @@ def current_datetime() -> str:
     return datetime.now().isoformat()
 
 @mcp.tool()
-def battery_level() -> float: 
+async def battery_level() -> float: 
     """Gives robot battery level"""
 
-    return bk.battery_level()
+    risposta = await bk.battery_level()
+
+    if isinstance(risposta, dict): 
+        if not risposta["ok"]:
+            raise RuntimeError(risposta["message"])
+        return float(risposta["battery_percent"])
+
+    corpo = json.loads(risposta.body)
+    raise RuntimeError(corpo["message"])
 
 
 if __name__ == "__main__":
