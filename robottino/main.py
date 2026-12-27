@@ -29,6 +29,19 @@ def connect_to_wifi(ssid, password):
     print('IP Alvik:', wlan.ifconfig()[0])
     return wlan
 
+def tof_reading():
+    """Legge le 5 distanze del sensore ToF di Alvik e le restituisce come dizionario"""
+
+    left, center_left, center, center_right, right = robottino.get_distance()
+
+    values = {
+        "left": left, 
+        "center_left": center_left,
+        "center": center, 
+        "center_right": center_right,
+        "right": right
+    }
+    return values
 
 def handle_request(method, path, body):
     """handle_request permette la gestione delle richieste HTTP che arrivano, è il ponte tra il robottino e il backend. 
