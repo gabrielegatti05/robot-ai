@@ -153,6 +153,7 @@ async def status():
         if dati.get("state") not in (
             "stopped", 
             "moving", 
+            "move_completed"
             "unknown", 
             "error", 
             "rotating",

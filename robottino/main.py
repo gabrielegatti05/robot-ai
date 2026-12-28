@@ -70,6 +70,9 @@ def handle_request(method, path, body):
             elif robot_state == "rotating":
                 message = "Alvik sta ruotando"
 
+            elif robot_state == "move_completed":
+                message = "Alvik ha finito di muoversi"
+
             elif robot_state == "rotation_completed":
                 message = "Alvik ha finito di ruotare"
 
@@ -212,7 +215,7 @@ def main():
             elapsed_ms = time.ticks_diff(time.ticks_ms(), last_contact_ms)
 
             if robot_state == "moving" and robottino.is_target_reached():
-                robot_state = "stopped"
+                robot_state = "move_completed"
 
             if robot_state in ("moving", "rotating") and elapsed_ms >= 3000:
                 robottino.brake()
