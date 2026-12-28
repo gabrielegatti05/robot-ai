@@ -17,7 +17,7 @@ async def move(state: bool, dist: int = 0) -> str:
 
     When state is True, provide distance for the robot to move.
     In case you want to stop the bot the distance can be omitted.
-    """
+    In case you want to executo more action in series don't use this tool."""
 
     if state: 
         risposta = await bk.forward(dist)
@@ -33,7 +33,8 @@ async def move(state: bool, dist: int = 0) -> str:
 @mcp.tool()
 async def rotate(angle: int) -> str:
     """Let the robot rotate for a given angle. The angle goes from -360 to 360. 
-    From -360 to 0 the robot rotates on the right, from 0 to 360 the robot rotates on the left"""
+    From -360 to 0 the robot rotates on the right, from 0 to 360 the robot rotates on the left
+    In case you want to executo more action in series don't use this tool."""
 
     risposta = await bk.rotate(angle)
 
