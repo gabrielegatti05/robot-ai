@@ -267,6 +267,20 @@ async def chat(request: Request):
         )
     return {"reply": testo}
 
+def create_list(tasks):
+    """Questa funzione ha il compito di creare la coda che il backend dovrà eseguire. 
+    La logica è che prima viene creata e poi viene eseguita da un'altra funzione che si occupa di eseguire i comandi e allo stesso tempo controllare tutti i sensori del robot"""
+    queue = []
+
+    for task in tasks: 
+        queue.append({
+            "action": task["action"],
+            "value": task["value"],
+            "status": "pending",
+        })
+
+    return queue
+    
 
 frontend_dir = Path(__file__).resolve().parent / "frontend"
 app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
