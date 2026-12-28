@@ -65,6 +65,19 @@ async def battery_level() -> float:
     corpo = json.loads(risposta.body)
     raise RuntimeError(corpo["message"])
 
+@mcp.tool()
+def todo_list(movements): 
+    """Use this tool when the user requests a sequence of robot movements. Provide an ordered list of steps. 
+    Each step must have an action, either "forward" or "rotate", and a numeric value: distance in centimetres for forward, angle in degrees for rotate (angle goes from -360 to 360, From -360 to 0 the robot rotates on the right, from 0 to 360 the robot rotates on the left). 
+    Execute the steps in the order provided. Do not invent actions or claim that a step has completed."""
+
+    if not isinstance(movements, list): 
+        raise ValueError(
+            "movements must be a list of objects, for example: "
+            '[{"action": "forward", "value": 20}]'
+        )
+
+    #Aggiungere chiamata al backend una volta creata
 
 if __name__ == "__main__":
     mcp.run()
