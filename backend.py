@@ -292,9 +292,14 @@ async def execute_list(tasks):
             await forward(value)
 
             while True: 
-                status_bot = await status()
+                activity_status = await status()
+                status_bot = activity_status['state']
 
                 if status_bot == 'move_completed':
+                    step['status'] = 'completed'
+                    break
+
+                if status_bot == 'stopped':
                     step['status'] = 'completed'
                     break
 
@@ -304,7 +309,8 @@ async def execute_list(tasks):
             await rotate(value)
 
             while True:
-                status_bot = await status()
+                activity_status = await status()
+                status_bot = activity_status['state']
 
                 if status_bot == 'rotation_completed':
                     step['status'] = 'completed'
