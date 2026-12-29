@@ -69,7 +69,7 @@ async def battery_level() -> float:
     raise RuntimeError(corpo["message"])
 
 @mcp.tool()
-def todo_list(movements: list): 
+async def todo_list(movements: list): 
     """Use this tool when the user requests a sequence of robot movements. Provide an ordered list of steps. 
     Each step must have an action, either "forward" or "rotate", and a numeric value: distance in centimetres for forward, angle in degrees for rotate (angle goes from -360 to 360, From -360 to 0 the robot rotates on the right, from 0 to 360 the robot rotates on the left). 
     Execute the steps in the order provided. Do not invent actions or claim that a step has completed."""
@@ -85,15 +85,13 @@ def todo_list(movements: list):
             raise ValueError("every step must be a dictionary")
         if "action" not in step or "value" not in step:
             raise ValueError('every step must contain "action" and "value"')
-        if not step['action'] == 'forward' or not step['action'] == 'rotate': 
+        if step['action'] not in ('forward', 'rotate'): 
             raise ValueError('the only step available are "forward" to go straight or "rotate" to rotate')
         if not isinstance(step['value'], int): 
             raise ValueError('the value of every step must be a int value')
-
-    risposta = "tool eseguito con successo, alvik si è mosso"
-    return risposta
         
-    #Aggiungere chiamata al backend una volta creata
+    risposta = await bk.execute_list(movements)
+    return risposta
 
 if __name__ == "__main__":
     mcp.run()

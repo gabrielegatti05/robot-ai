@@ -267,21 +267,23 @@ async def chat(request: Request):
         )
     return {"reply": testo}
 
-def create_list(tasks):
-    """Questa funzione ha il compito di creare la coda che il backend dovrà eseguire. 
-    La logica è che prima viene creata e poi viene eseguita da un'altra funzione che si occupa di eseguire i comandi e allo stesso tempo controllare tutti i sensori del robot"""
-    queue = []
+async def execute_list(tasks):
+    def create_list(tasks):
+        """Questa funzione ha il compito di creare la coda che il backend dovrà eseguire. 
+        La logica è che prima viene creata e poi viene eseguita da un'altra funzione che si occupa di eseguire i comandi e allo stesso tempo controllare tutti i sensori del robot"""
+        queue = []
 
-    for task in tasks: 
-        queue.append({
-            "action": task["action"],
-            "value": task["value"],
-            "status": "pending",
-        })
+        for task in tasks: 
+            queue.append({
+                "action": task["action"],
+                "value": task["value"],
+                "status": "pending",
+            })
 
-    return queue
+        return queue
+    
+    todo_list = create_list(tasks)
 
-async def execute_list(todo_list):
     for step in todo_list:
         action = step['action']
         value = step['value']
@@ -309,6 +311,9 @@ async def execute_list(todo_list):
                     break
 
                 await asyncio.sleep(0.2)
+
+    risposta = "tutto avvenuto con successo"
+    return risposta
 
 
 frontend_dir = Path(__file__).resolve().parent / "frontend"
