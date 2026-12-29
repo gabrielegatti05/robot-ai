@@ -78,6 +78,16 @@ def todo_list(movements):
             '[{"action": "forward", "value": 20}]'
         )
 
+    for step in movements:
+        if not isinstance(step, dict): 
+            raise ValueError("every step must be a dictionary")
+        if "action" not in step or "value" not in step:
+            raise ValueError('every step must contain "action" and "value"')
+        if not step['action'] == ('forward', 'rotate'): 
+            raise ValueError('the only step available are "forward" to go straight or "rotate" to rotate')
+        if not isinstance(step['value'], int): 
+            raise ValueError('the value of every step must be a int value')
+        
     #Aggiungere chiamata al backend una volta creata
 
 if __name__ == "__main__":
