@@ -280,7 +280,36 @@ def create_list(tasks):
         })
 
     return queue
-    
+
+async def execute_list(todo_list):
+    for step in todo_list:
+        action = step['action']
+        value = step['value']
+
+        if action == 'forward':
+            await forward(value)
+
+            while True: 
+                status_bot = await status()
+
+                if status_bot == 'move_completed':
+                    step['status'] = 'completed'
+                    break
+
+                await asyncio.sleep(0.2)
+
+        if action == "rotate": 
+            await rotate(value)
+
+            while True:
+                status_bot = await status()
+
+                if status_bot == 'rotation_completed':
+                    step['status'] = 'completed'
+                    break
+
+                await asyncio.sleep(0.2)
+
 
 frontend_dir = Path(__file__).resolve().parent / "frontend"
 app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
