@@ -39,12 +39,19 @@ def error_handling(exc):
         content={"ok": False, "message": message}
     )
 
+async def get_robot_json(path):
+    async with httpx.AsyncClient(timeout=2.0) as client:
+        risposta = await client.get(f"{ROBOT_URL.rstrip('/')}{path}")
+        risposta.raise_for_status()
+        return risposta.json()
+
+
+#Funzioni per richieste in POST
 @app.post("/api/forward")
 async def forward(distance: int):
     try:
         async with httpx.AsyncClient() as client:
 
-            #Send the request to the bot
             mooving_distance = {"distance": distance}
             risposta = await client.post(
                 f"{ROBOT_URL}/forward", 
@@ -68,9 +75,8 @@ async def forward(distance: int):
 async def stop():
     try:
         async with httpx.AsyncClient() as client:
-            # 1. Prima invii la richiesta al robot e aspetti la risposta
             risposta = await client.post(f"{ROBOT_URL}/stop", timeout=5.0)
-            risposta.raise_for_status() # Genera errore se il robot risponde 4xx o 5xx
+            risposta.raise_for_status() 
             dati = risposta.json()
 
         check_value(dati)
@@ -139,15 +145,13 @@ async def rotate(angle: int):
 
     except (httpx.RequestError, ValueError, httpx.HTTPStatusError) as exc:
         return error_handling(exc)
-    
+
+
+#Funzioni per richieste in POST
 @app.get("/api/status")
 async def status():
     try:
-        async with httpx.AsyncClient(timeout=2.0) as client:
-            risposta = await client.get(f"{ROBOT_URL}/status")
-            risposta.raise_for_status()
-            dati = risposta.json()
-
+        dati = await get_robot_json("/status")
         check_value(dati)
         
         if dati.get("state") not in (
@@ -185,13 +189,8 @@ async def status():
 @app.get("/api/battery")
 async def battery_level():
     try:
-        async with httpx.AsyncClient(timeout=2.0) as client:
-            risposta = await client.get(f"{ROBOT_URL}/battery")
-            risposta.raise_for_status()
-            dati = risposta.json()
-
+        dati = await get_robot_json("/battery")
         check_value(dati)
-
         percent = dati.get("battery_percent")
 
         if (
@@ -211,6 +210,7 @@ async def battery_level():
         return error_handling(exc)
 
 
+#Funzione per la gestione della conversazione con LLM
 @app.post("/api/chat")
 async def chat(request: Request):
     try:
@@ -267,6 +267,8 @@ async def chat(request: Request):
         )
     return {"reply": testo}
 
+
+#Creazione e gestione di task multiple del BOT
 async def execute_list(tasks):
     def create_list(tasks):
         """Questa funzione ha il compito di creare la coda che il backend dovrà eseguire. 
